@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Info Negara</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            width: 320px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 90%;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 8px 15px;
+            border: none;
+            background: #4CAF50;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        #list {
+            border: 1px solid #ccc;
+            max-height: 120px;
+            overflow-y: auto;
+            display: none;
+            position: absolute;
+            background: white;
+            width: 260px;
+            margin-left: 15px;
+            border-radius: 6px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .item {
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        .item:hover {
+            background: #eee;
+        }
+
+        #hasil {
+            margin-top: 15px;
+        }
+
+        img {
+            margin-top: 10px;
+            border-radius: 6px;
+        }
+
+        .loading {
+            color: gray;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🌍 Info Negara</h2>
+
+    <input type="text" id="negara" placeholder="Pilih negara..."
+        onkeyup="filterNegara()" onclick="tampilList()">
+
+    <div id="list"></div>
+
+    <button onclick="cariNegara()">Cari</button>
+
+    <div id="hasil"></div>
+</div>
+
+<script>
+let semuaNegara = [];
+
+// ambil data negara
+fetch("https://restcountries.com/v3.1/all")
+.then(res => res.json())
+.then(data => {
+    semuaNegara = data;
+    tampilSemua(data);
+});
+
+// tampilkan semua negara
+function tampilSemua(data) {
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+
+    data.forEach(n => {
+        let div = document.createElement("div");
+        div.className = "item";
+        div.innerText = n.name.common;
+
+        div.onclick = function () {
+            document.getElementById("negara").value = n.name.common;
+            list.style.display = "none";
+        };
+
+        list.appendChild(div);
+    });
+}
+
+// tampilkan list
+function tampilList() {
+    document.getElementById("list").style.display = "block";
+}
+
+// filter negara
+function filterNegara() {
+    let input = document.getElementById("negara").value.toLowerCase();
+
+    let hasil = semuaNegara.filter(n =>
+        n.name.common.toLowerCase().includes(input)
+    );
+
+    tampilSemua(hasil);
+}
+
+// cari detail
+function cariNegara() {
+    let nama = document.getElementById("negara").value;
+
+    document.getElementById("hasil").innerHTML =
+        "<p class='loading'>Loading...</p>";
+
+    fetch(`https://restcountries.com/v3.1/name/${nama}`)
+    .then(res => res.json())
+    .then(data => {
+        let n = data[0];
+
+        let capital = n.capital ? n.capital[0] : "Tidak ada";
+        let populasi = n.population.toLocaleString();
+        let region = n.region || "Tidak ada";
+
+        let mataUang = "Tidak ada";
+        let simbol = "";
+
+        if (n.currencies) {
+            let currency = Object.values(n.currencies)[0];
+            mataUang = currency.name;
+            simbol = currency.symbol;
+        }
+
+        document.getElementById("hasil").innerHTML = `
+            <h3>${n.name.common}</h3>
+            <p>📍 Ibukota: ${capital}</p>
+            <p>👥 Populasi: ${populasi}</p>
+            <p>🌎 Region: ${region}</p>
+            <p>💰 Mata Uang: ${mataUang} (${simbol})</p>
+            <img src="${n.flags.png}" width="120">
+        `;
+    })
+    .catch(() => {
+        document.getElementById("hasil").innerHTML =
+            "<p>❌ Negara tidak ditemukan</p>";
+    });
+}
+
+// klik luar = tutup dropdown
+document.addEventListener("click", function(e) {
+    if (!e.target.closest("#negara")) {
+        document.getElementById("list").style.display = "none";
+    }
+});
+</script>
+
+</body>
+</html>
